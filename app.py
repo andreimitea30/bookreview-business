@@ -27,8 +27,6 @@ def validate_token(token):
         return None
 
 
-# ── Books (proxy to IO service) ────────────────────────────────────────────
-
 @app.route('/api/books', methods=['GET'])
 def get_books():
     q = request.args.get('q', '')
@@ -57,8 +55,6 @@ def get_reviews(book_id):
         return jsonify({'error': 'IO service unavailable'}), 503
 
 
-# ── Submit review (business logic) ─────────────────────────────────────────
-
 @app.route('/api/reviews', methods=['POST'])
 def submit_review():
     data = request.get_json()
@@ -73,15 +69,12 @@ def submit_review():
     if not (0 <= int(rating) <= 5):
         return jsonify({'error': 'Rating must be between 0 and 5'}), 400
 
-    # 1. Validate JWT via auth-service
     user_info = validate_token(token)
     if not user_info:
         return jsonify({'error': 'Unauthorized or invalid token'}), 401
 
-    # 2. Filter profanity from comment
     clean_comment = profanity.censor(comment)
 
-    # 3. Persist via io-service
     try:
         resp = requests.post(
             f'{IO_SERVICE_URL}/reviews',
